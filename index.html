@@ -1,0 +1,4084 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PEHR Secure Prescription System v7.0 - Production</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --light-color: #f8fafc;
+            --dark-color: #1e293b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+            color: #334155;
+            overflow-x: hidden;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        .card {
+            border: none;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .signature-pad {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            background-color: white;
+            cursor: crosshair;
+        }
+
+        .table-responsive {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .table th {
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .alert-info {
+            background-color: #dbeafe;
+            border-color: #93c5fd;
+            color: #1e40af;
+        }
+
+        .price-display {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 6px;
+            padding: 12px;
+            margin: 10px 0;
+        }
+
+        .grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .grid-2 {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .grid-3 {
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            font-weight: 500;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .form-control,
+        .form-select {
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 8px 12px;
+        }
+
+        @media (max-width: 768px) {
+
+            .grid-2,
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .action-buttons .btn {
+                width: 100%;
+            }
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .sidebar {
+            background-color: white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            min-height: calc(100vh - 56px);
+            padding-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .nav-link {
+            color: var(--secondary-color);
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background-color: #e2e8f0;
+            color: var(--primary-color);
+        }
+
+        .nav-link i {
+            width: 20px;
+            margin-right: 10px;
+        }
+
+        .stat-card {
+            border-left: 4px solid var(--primary-color);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .stat-card .label {
+            color: var(--secondary-color);
+            font-size: 14px;
+        }
+
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+
+        .badge {
+            font-size: 0.7rem;
+        }
+
+        .page-section {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        .no-print {
+            display: block;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .page-section {
+                display: none;
+            }
+
+            #invoice-section {
+                display: block !important;
+                padding: 0;
+            }
+
+            .invoice-container {
+                box-shadow: none;
+                margin: 0;
+                padding: 0;
+            }
+        }
+
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .invoice-header {
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+
+        .invoice-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .invoice-details {
+            margin-top: 30px;
+        }
+
+        .invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        .invoice-table th,
+        .invoice-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .invoice-table th {
+            background-color: #f5f5f5;
+        }
+
+        .signature-area {
+            margin-top: 50px;
+            border-top: 1px solid #333;
+            padding-top: 20px;
+        }
+
+        .signature-line {
+            border-top: 1px solid #333;
+            width: 300px;
+            margin-top: 60px;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 0 0 5px 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+
+        .search-result-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .drug-category-badge {
+            font-size: 0.7rem;
+            margin-right: 5px;
+        }
+
+        .price-tier-badge {
+            font-size: 0.7rem;
+        }
+
+        .tier-1 {
+            background-color: #10b981;
+        }
+
+        .tier-premier {
+            background-color: #8b5cf6;
+        }
+
+        .medication-item {
+            position: relative;
+        }
+
+        .remove-medication {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+
+        .sidebar.collapsed {
+            width: 70px;
+        }
+
+        .sidebar.collapsed .nav-link span {
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-link i {
+            margin-right: 0;
+        }
+
+        .sidebar.collapsed .sidebar-heading {
+            display: none;
+        }
+
+        .main-content.expanded {
+            margin-left: 0;
+        }
+
+        .toggle-sidebar {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: var(--secondary-color);
+            cursor: pointer;
+        }
+
+        .action-buttons .btn {
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+
+        .card {
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            border: none;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+            border-color: #1d4ed8;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+        }
+
+        .export-import-buttons .btn {
+            margin-right: 5px;
+        }
+
+        .filter-section {
+            background-color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .bg-pink {
+            background-color: #ec4899 !important;
+        }
+
+        .admin-only {
+            border-left: 3px solid var(--danger-color);
+        }
+
+        .user-drug {
+            background-color: #f0f9ff;
+        }
+
+        .address-fields {
+            background-color: #f8fafc;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: #e2e8f0;
+            z-index: 1;
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #e2e8f0;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .step.active .step-number {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .step.completed .step-number {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .step-label {
+            font-size: 12px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .step.active .step-label {
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .prescription-step {
+            display: none;
+        }
+
+        .prescription-step.active {
+            display: block;
+        }
+
+        .digital-signature {
+            font-family: 'Brush Script MT', cursive;
+            font-size: 24px;
+            color: #333;
+        }
+
+        .drug-search-container {
+            position: relative;
+        }
+
+        .drug-search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 0 0 5px 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .drug-search-result {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+
+        .drug-search-result:hover {
+            background-color: #f5f5f5;
+        }
+
+        .category-filter {
+            margin-top: 10px;
+        }
+
+        .payment-method-option {
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .payment-method-option:hover {
+            border-color: #007bff;
+            background-color: #f8f9fa;
+        }
+
+        .payment-method-option.selected {
+            border-color: #007bff;
+            background-color: #e7f3ff;
+        }
+
+        .prescription-summary-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .prescription-summary-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p id="loadingText">Loading PEHR System...</p>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm no-print">
+        <div class="container-fluid">
+            <button class="toggle-sidebar me-2" id="toggleSidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-prescription-bottle-alt me-2"></i>
+                PEHR v7.0 - Production
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                            data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <span id="userEmail">Loading...</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" id="userProfileBtn"><i
+                                        class="fas fa-user me-2"></i>Profile</a></li>
+                            <li><a class="dropdown-item" href="#" id="systemTestBtn"><i
+                                        class="fas fa-cog me-2"></i>System Test</a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li><a class="dropdown-item" href="#" id="logoutBtn"><i
+                                        class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-lg-2 col-md-3 d-md-block sidebar no-print" id="sidebar">
+                <div class="position-sticky pt-3">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#" data-page="dashboard">
+                                <i class="fas fa-tachometer-alt"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-page="patients">
+                                <i class="fas fa-user-injured"></i>
+                                <span>Patients</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-page="prescriptions">
+                                <i class="fas fa-file-prescription"></i>
+                                <span>Prescriptions</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-page="drugs">
+                                <i class="fas fa-pills"></i>
+                                <span>Drugs</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" data-page="payments">
+                                <i class="fas fa-credit-card"></i>
+                                <span>Payments</span>
+                            </a>
+                        </li>
+                        <li class="nav-item d-none" id="adminSection">
+                            <hr>
+                            <h6 class="sidebar-heading px-3 mt-4 mb-1 text-muted text-uppercase">
+                                <small>Admin</small>
+                            </h6>
+                        </li>
+                        <li class="nav-item d-none" id="adminPricingItem">
+                            <a class="nav-link" href="#" data-page="admin-pricing">
+                                <i class="fas fa-tags"></i>
+                                <span>Pricing Options</span>
+                            </a>
+                        </li>
+                        <li class="nav-item d-none" id="adminLogsItem">
+                            <a class="nav-link" href="#" data-page="admin-logs">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>System Logs</span>
+                            </a>
+                        </li>
+                        <li class="nav-item d-none" id="adminCategoriesItem">
+                            <a class="nav-link" href="#" data-page="admin-categories">
+                                <i class="fas fa-list"></i>
+                                <span>Drug Categories</span>
+                            </a>
+                        </li>
+                        <li class="nav-item d-none" id="adminImportExportItem">
+                            <a class="nav-link" href="#" data-page="admin-import-export">
+                                <i class="fas fa-file-export"></i>
+                                <span>Import/Export</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-lg-10 col-md-9 ms-sm-auto px-0 main-content" id="mainContent">
+                <!-- Dashboard Section -->
+                <div class="page-section active" id="dashboard-section">
+                    <div
+                        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Dashboard</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-outline-secondary me-2" id="refreshDashboard">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
+                            <button class="btn btn-sm btn-primary" id="newPrescriptionBtn">
+                                <i class="fas fa-plus"></i> New Prescription
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Clinic Info Card -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-8">
+                                            <h4 id="clinicName">PEHR Pharmacy System</h4>
+                                            <p class="text-muted mb-0" id="clinicInfo">Secure prescription management
+                                                system</p>
+                                        </div>
+                                        <div class="col-md-4 text-end">
+                                            <span class="badge bg-primary" id="userRole">User</span>
+                                            <span class="badge bg-success" id="databaseType">Live Database</span>
+                                            <span class="badge bg-info" id="pricingTierBadge">Tier 1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="row mb-4">
+                        <div class="col-xl-3 col-md-6 mb-4">
+                            <div class="card stat-card">
+                                <div class="card-body">
+                                    <div class="number" id="patientsCount">0</div>
+                                    <div class="label">Patients</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-md-6 mb-4">
+                            <div class="card stat-card">
+                                <div class="card-body">
+                                    <div class="number" id="prescriptionsCount">0</div>
+                                    <div class="label">Prescriptions</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-md-6 mb-4">
+                            <div class="card stat-card">
+                                <div class="card-body">
+                                    <div class="number" id="drugsCount">0</div>
+                                    <div class="label">Drugs</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-md-6 mb-4">
+                            <div class="card stat-card">
+                                <div class="card-body">
+                                    <div class="number" id="revenueCount">$0</div>
+                                    <div class="label">Revenue</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">Recent Prescriptions</h5>
+                                    <a href="#" data-page="prescriptions" class="btn btn-sm btn-outline-primary">View
+                                        All</a>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>RX ID</th>
+                                                    <th>Patient</th>
+                                                    <th>Date</th>
+                                                    <th>Status</th>
+                                                    <th>Total</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="recentPrescriptionsTable">
+                                                <tr>
+                                                    <td colspan="6" class="text-center text-muted">Loading...</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Quick Actions</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-primary mb-2" id="quickNewPatient">
+                                            <i class="fas fa-user-plus me-2"></i> New Patient
+                                        </button>
+                                        <button class="btn btn-outline-primary mb-2" id="quickNewPrescription">
+                                            <i class="fas fa-file-medical me-2"></i> New Prescription
+                                        </button>
+                                        <button class="btn btn-outline-primary mb-2" id="quickDrugSearch">
+                                            <i class="fas fa-search me-2"></i> Drug Search
+                                        </button>
+                                        <button class="btn btn-outline-primary mb-2" id="quickPayment">
+                                            <i class="fas fa-credit-card me-2"></i> Process Payment
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card mt-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0">System Status</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-2">
+                                        <i class="fas fa-circle text-success me-2"></i>
+                                        <span>Prescription System: <strong>Online</strong></span>
+                                    </div>
+                                    <div class="mb-2">
+                                        <i class="fas fa-circle text-success me-2"></i>
+                                        <span>Payment Processing: <strong id="stripeStatus">Online</strong></span>
+                                    </div>
+                                    <div class="mb-2">
+                                        <i class="fas fa-circle text-success me-2"></i>
+                                        <span>Database: <strong>Connected</strong></span>
+                                    </div>
+                                    <div>
+                                        <i class="fas fa-circle text-success me-2"></i>
+                                        <span>Email Service: <strong>Active</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patients Section -->
+                <div class="page-section" id="patients-section">
+                    <div
+                        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Patients</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <div class="btn-group me-2 export-import-buttons" id="adminPatientButtons"
+                                style="display: none;">
+                                <button class="btn btn-sm btn-outline-secondary" id="exportPatientsBtn">
+                                    <i class="fas fa-file-export me-1"></i> Export
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary" id="importPatientsBtn">
+                                    <i class="fas fa-file-import me-1"></i> Import
+                                </button>
+                            </div>
+                            <button class="btn btn-sm btn-primary" id="newPatientBtn">
+                                <i class="fas fa-plus"></i> New Patient
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Patient Search -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="search-box">
+                                <input type="text" class="form-control" id="patientSearch"
+                                    placeholder="Search by last name or birthday (MM/DD/YYYY)">
+                                <div class="search-results" id="patientSearchResults"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-2">
+                                <input class="form-check-input" type="checkbox" id="showInactivePatients">
+                                <label class="form-check-label" for="showInactivePatients">Show Inactive
+                                    Patients</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Patients Table -->
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Name</th>
+                                            <th>Date of Birth</th>
+                                            <th>Phone</th>
+                                            <th>Address</th>
+                                            <th>Last Visit</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="patientsTable">
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">Loading patients...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prescriptions Section -->
+                <div class="page-section" id="prescriptions-section">
+                    <div
+                        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Prescriptions</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-outline-secondary me-2" id="filterPrescriptionsBtn">
+                                <i class="fas fa-filter me-1"></i> Filter
+                            </button>
+                            <button class="btn btn-sm btn-primary" id="newPrescriptionBtn2">
+                                <i class="fas fa-plus"></i> New Prescription
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Section -->
+                    <div class="filter-section">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label class="form-label">Date From</label>
+                                <input type="date" class="form-control" id="prescriptionDateFrom">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Date To</label>
+                                <input type="date" class="form-control" id="prescriptionDateTo">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" id="prescriptionStatusFilter">
+                                    <option value="">All Statuses</option>
+                                    <option value="Completed">Completed</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Prescriptions Table -->
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>RX ID</th>
+                                            <th>Patient</th>
+                                            <th>Date</th>
+                                            <th>Drugs</th>
+                                            <th>Status</th>
+                                            <th>Total</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="prescriptionsTable">
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">Loading prescriptions...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Drugs Section -->
+                <div class="page-section" id="drugs-section">
+                    <div
+                        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Drug Database</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <div class="btn-group me-2 export-import-buttons" id="adminDrugButtons"
+                                style="display: none;">
+                                <button class="btn btn-sm btn-outline-secondary" id="exportDrugsBtn">
+                                    <i class="fas fa-file-export me-1"></i> Export
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary" id="importDrugsBtn">
+                                    <i class="fas fa-file-import me-1"></i> Import
+                                </button>
+                            </div>
+                            <button class="btn btn-sm btn-primary" id="newDrugBtn">
+                                <i class="fas fa-plus"></i> New Drug
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Drug Search and Filters -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="search-box">
+                                <input type="text" class="form-control" id="drugSearch" placeholder="Search drugs...">
+                                <div class="search-results" id="drugSearchResults"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" id="drugCategoryFilter">
+                                <option value="">All Categories</option>
+                                <!-- Categories will be populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Pricing Tier</label>
+                            <select class="form-select" id="drugPricingFilter">
+                                <option value="">All Pricing Tiers</option>
+                                <option value="tier-1">Tier 1</option>
+                                <option value="premier">Premier</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Drugs Table -->
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Name/Strength/Dosage Form</th>
+                                            <th>Category</th>
+                                            <th>Tier 1 Price</th>
+                                            <th>Premier Price</th>
+                                            <th>Added By</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="drugsTable">
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">Loading drugs...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payments Section -->
+                <div class="page-section" id="payments-section">
+                    <div
+                        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Payments</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-outline-secondary me-2" id="filterPaymentsBtn">
+                                <i class="fas fa-filter me-1"></i> Filter
+                            </button>
+                            <button class="btn btn-sm btn-primary" id="processPaymentBtn">
+                                <i class="fas fa-credit-card me-1"></i> Process Payment
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Payments Table -->
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Payment ID</th>
+                                            <th>RX ID</th>
+                                            <th>Date</th>
+                                            <th>Amount</th>
+                                            <th>Method</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="paymentsTable">
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">Loading payments...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Pricing Section -->
+                <div class="page-section" id="admin-pricing-section">
+                    <div
+                        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Pricing Options</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-primary" id="updatePricingBtn">
+                                <i class="fas fa-save me-1"></i> Update Pricing
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Pricing Tiers -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Tier 1 Pricing</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Base Markup Percentage</label>
+                                        <input type="number" class="form-control" id="tier1Markup" value="15" min="0"
+                                            max="100">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Minimum Price</label>
+                                        <input type="number" class="form-control" id="tier1MinPrice" value="10" min="0"
+                                            step="0.01">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Maximum Price</label>
+                                        <input type="number" class="form-control" id="tier1MaxPrice" value="500" min="0"
+                                            step="0.01">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Premier Pricing</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Base Markup Percentage</label>
+                                        <input type="number" class="form-control" id="premierMarkup" value="25" min="0"
+                                            max="100">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Minimum Price</label>
+                                        <input type="number" class="form-control" id="premierMinPrice" value="15"
+                                            min="0" step="0.01">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Maximum Price</label>
+                                        <input type="number" class="form-control" id="premierMaxPrice" value="1000"
+                                            min="0" step="0.01">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Pricing Assignment -->
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">User Pricing Assignment</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>User</th>
+                                            <th>Email</th>
+                                            <th>Current Tier</th>
+                                            <th>Pricing Tier</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="userPricingTable">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">No users found</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Categories Section -->
+                <div class="page-section" id="admin-categories-section">
+                    <div
+                        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Drug Categories</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-primary" id="addCategoryBtn">
+                                <i class="fas fa-plus me-1"></i> Add Category
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Categories Table -->
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Category Name</th>
+                                            <th>Description</th>
+                                            <th>Drug Count</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="categoriesTable">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted">Loading categories...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Import/Export Section -->
+                <div class="page-section" id="admin-import-export-section">
+                    <div
+                        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">Import/Export Data</h1>
+                    </div>
+
+                    <!-- Import/Export Options -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Import Data</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Select Data Type</label>
+                                        <select class="form-select" id="importDataType">
+                                            <option value="patients">Patients</option>
+                                            <option value="drugs">Drugs</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Upload Excel File</label>
+                                        <input type="file" class="form-control" id="importFile" accept=".xlsx, .xls">
+                                    </div>
+                                    <button class="btn btn-primary" id="importDataBtn">
+                                        <i class="fas fa-file-import me-1"></i> Import Data
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Export Data</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Select Data Type</label>
+                                        <select class="form-select" id="exportDataType">
+                                            <option value="patients">Patients</option>
+                                            <option value="drugs">Drugs</option>
+                                            <option value="prescriptions">Prescriptions</option>
+                                            <option value="payments">Payments</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Date Range (Optional)</label>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <input type="date" class="form-control" id="exportDateFrom">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <input type="date" class="form-control" id="exportDateTo">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-primary" id="exportDataBtn">
+                                        <i class="fas fa-file-export me-1"></i> Export Data
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Logs Section -->
+                <div class="page-section" id="admin-logs-section">
+                    <div
+                        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">System Logs</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-outline-secondary me-2" id="exportLogsBtn">
+                                <i class="fas fa-file-export me-1"></i> Export Logs
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" id="clearLogsBtn">
+                                <i class="fas fa-trash me-1"></i> Clear Logs
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Logs Table -->
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Timestamp</th>
+                                            <th>User</th>
+                                            <th>Action</th>
+                                            <th>Details</th>
+                                            <th>IP Address</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="logsTable">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">Loading logs...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Windows -->
+
+    <!-- New Patient Modal -->
+    <div class="modal fade" id="newPatientModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">New Patient</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="patientForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">First Name *</label>
+                                    <input type="text" class="form-control" id="patientFirstName" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Last Name *</label>
+                                    <input type="text" class="form-control" id="patientLastName" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Date of Birth *</label>
+                                    <input type="date" class="form-control" id="patientDob" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Phone *</label>
+                                    <input type="tel" class="form-control" id="patientPhone" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="patientEmail">
+                        </div>
+
+                        <!-- Address Fields as requested in meeting -->
+                        <div class="address-fields mb-3">
+                            <h6 class="mb-3">Address Information</h6>
+                            <div class="mb-3">
+                                <label class="form-label">Street Address</label>
+                                <input type="text" class="form-control" id="patientStreet">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">City</label>
+                                        <input type="text" class="form-control" id="patientCity">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label class="form-label">State</label>
+                                        <input type="text" class="form-control" id="patientState">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label class="form-label">ZIP Code</label>
+                                        <input type="text" class="form-control" id="patientZip">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" id="patientNotes" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="savePatientBtn">Save Patient</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Prescription Modal -->
+    <div class="modal fade" id="newPrescriptionModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">New Prescription</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="step-indicator">
+                        <div class="step active" id="step1-indicator">
+                            <div class="step-number">1</div>
+                            <div class="step-label">Patient</div>
+                        </div>
+                        <div class="step" id="step2-indicator">
+                            <div class="step-number">2</div>
+                            <div class="step-label">Prescription Details</div>
+                        </div>
+                        <div class="step" id="step3-indicator">
+                            <div class="step-number">3</div>
+                            <div class="step-label">Medications</div>
+                        </div>
+                        <div class="step" id="step4-indicator">
+                            <div class="step-number">4</div>
+                            <div class="step-label">Signature</div>
+                        </div>
+                        <div class="step" id="step5-indicator">
+                            <div class="step-number">5</div>
+                            <div class="step-label">Payment</div>
+                        </div>
+                    </div>
+
+                    <form id="prescriptionForm">
+                        <!-- Step 1: Patient Selection -->
+                        <div class="prescription-step active" id="step1">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h4>Step 1: Select Patient</h4>
+                                    <div class="mb-3">
+                                        <label class="form-label">Select Patient *</label>
+                                        <div class="search-box">
+                                            <input type="text" class="form-control" id="prescriptionPatientSearch"
+                                                placeholder="Search by last name or birthday (MM/DD/YYYY)">
+                                            <div class="search-results" id="prescriptionPatientResults"></div>
+                                        </div>
+                                        <select class="form-control mt-2" id="prescriptionPatient" required>
+                                            <option value="">Select a patient</option>
+                                        </select>
+                                    </div>
+                                    <div class="action-buttons">
+                                        <button type="button" class="btn btn-primary" onclick="proceedToStep2()">
+                                            <i class="fas fa-arrow-right me-2"></i>Next: Prescription Details
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Prescription Details -->
+                        <div class="prescription-step" id="step2">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h4>Step 2: Prescription Details</h4>
+                                    <div class="grid grid-2">
+                                        <div class="form-group">
+                                            <label for="billingType">Billing Type *</label>
+                                            <select class="form-control" id="billingType" required>
+                                                <option value="">Select Billing Type</option>
+                                                <option value="Patient">Patient</option>
+                                                <option value="Doctor">Doctor</option>
+                                                <option value="Bill Provider">Bill Provider</option>
+                                                <option value="Paid">Paid</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="shipTo">Ship To *</label>
+                                            <select class="form-control" id="shipTo" required>
+                                                <option value="">Select Ship To</option>
+                                                <option value="Patient">Patient</option>
+                                                <option value="Doctor">Doctor</option>
+                                                <option value="Pharmacy">Pharmacy</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="instructions">Special Instructions</label>
+                                        <textarea class="form-control" id="instructions" rows="3"></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="rxNotes">Notes</label>
+                                        <textarea class="form-control" id="rxNotes" rows="2"></textarea>
+                                    </div>
+                                    <div class="action-buttons">
+                                        <button type="button" class="btn btn-secondary" onclick="backToStep1()">
+                                            <i class="fas fa-arrow-left me-2"></i>Back to Patient
+                                        </button>
+                                        <button type="button" class="btn btn-primary" onclick="createNewPrescription()">
+                                            <i class="fas fa-arrow-right me-2"></i>Next: Add Medications
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Medications -->
+                        <div class="prescription-step" id="step3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h4>Step 3: Add Medications</h4>
+                                    <div class="mb-3">
+                                        <div class="row">
+                                            <div class="col-md-5">
+                                                <label class="form-label">Select Drug</label>
+                                                <div class="drug-search-container">
+                                                    <input type="text" class="form-control" id="drugSearchInput"
+                                                        placeholder="Search for a drug...">
+                                                    <div class="drug-search-results" id="drugSearchResultsList"></div>
+                                                </div>
+                                                <div class="category-filter mt-2">
+                                                    <select class="form-select" id="drugCategorySelect">
+                                                        <option value="">All Categories</option>
+                                                        <!-- Categories will be populated dynamically -->
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">Quantity</label>
+                                                <input type="number" class="form-control" id="quantity" value="1"
+                                                    min="1">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">Instructions</label>
+                                                <input type="text" class="form-control" id="medicationInstructions"
+                                                    placeholder="Enter instructions">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label">Comments</label>
+                                                <input type="text" class="form-control" id="medicationComments"
+                                                    placeholder="Enter comments">
+                                            </div>
+                                            <div class="col-md-1">
+                                                <label class="form-label">&nbsp;</label>
+                                                <button type="button" class="btn btn-primary w-100"
+                                                    onclick="addMedicationLine()">
+                                                    <i class="fas fa-plus me-1"></i> Add
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="mt-2">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                onclick="showCustomDrugModal()">
+                                                <i class="fas fa-plus me-1"></i> Drug Other
+                                            </button>
+                                        </div>
+                                        <div id="pricePreview" class="price-display hidden"></div>
+                                    </div>
+
+                                    <div class="table-responsive mt-3">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Drug Name</th>
+                                                    <th>Quantity</th>
+                                                    <th>Instructions</th>
+                                                    <th>Notes</th>
+                                                    <th>Unit Price</th>
+                                                    <th>Total Price</th>
+                                                    <th>Pricing Source</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="medicationsList">
+                                                <!-- Medications will be added here -->
+                                            </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <td colspan="5"></td>
+                                                    <td><strong>Grand Total:</strong></td>
+                                                    <td><strong id="grandTotal">$0.00</strong></td>
+                                                    <td></td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+
+                                    <div class="action-buttons">
+                                        <button type="button" class="btn btn-secondary" onclick="backToStep2()">
+                                            <i class="fas fa-arrow-left me-2"></i>Back to Details
+                                        </button>
+                                        <button type="button" class="btn btn-primary" onclick="showSignatureStep()">
+                                            <i class="fas fa-arrow-right me-2"></i>Next: Signature
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Signature -->
+                        <div class="prescription-step" id="step4">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h4>Step 4: Signature</h4>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Signature Type</label>
+                                                <select class="form-control" id="signatureType">
+                                                    <option value="digital">Digital Signature (Type Full Name)</option>
+                                                    <option value="manual">Manual Signature (Draw)</option>
+                                                </select>
+                                            </div>
+                                            <div id="digitalSignatureSection">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Full Name *</label>
+                                                    <input type="text" class="form-control" id="digitalSignatureName"
+                                                        placeholder="Enter your full name to sign digitally">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">License Number (Optional)</label>
+                                                    <input type="text" class="form-control"
+                                                        id="digitalSignatureLicense">
+                                                </div>
+                                            </div>
+                                            <div id="manualSignatureSection" style="display: none;">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Draw Signature</label>
+                                                    <canvas id="signatureCanvas" width="400" height="200"
+                                                        class="signature-pad"></canvas>
+                                                </div>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                    id="clearSignatureBtn">Clear Signature</button>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Notes (Optional)</label>
+                                                <textarea class="form-control" id="signatureNotes" rows="2"></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="card">
+                                                <div class="card-header">
+                                                    <h6 class="mb-0">Prescription Summary</h6>
+                                                </div>
+                                                <div class="card-body">
+                                                    <div id="prescriptionSummary">
+                                                        <!-- Summary will be loaded here -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="action-buttons">
+                                        <button type="button" class="btn btn-secondary" onclick="backToStep3()">
+                                            <i class="fas fa-arrow-left me-2"></i>Back to Medications
+                                        </button>
+                                        <button type="button" class="btn btn-primary"
+                                            onclick="signAndProceedToPayment()">
+                                            <i class="fas fa-arrow-right me-2"></i>Next: Payment
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 5: Payment -->
+                        <div class="prescription-step" id="step5">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h4>Step 5: Payment Processing</h4>
+
+                                    <!-- Main Payment Section -->
+                                    <div id="paymentMainSection">
+                                        <div class="grid grid-2">
+                                            <div class="form-group">
+                                                <label for="paymentAmount">Amount</label>
+                                                <div style="display: flex; align-items: center; gap: 10px;">
+                                                    <input type="text" class="form-control" id="paymentAmount" readonly
+                                                        style="background: #f8f9fa; font-weight: bold; color: #059669; font-size: 1.2rem;">
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                        onclick="refreshPrescriptionTotal()" title="Refresh total amount">
+                                                        <i class="fas fa-sync-alt"></i>
+                                                    </button>
+                                                </div>
+                                                <small class="text-muted" id="amountInfo">Total amount will be calculated
+                                                    automatically</small>
+                                            </div>
+                                        </div>
+
+                                        <!-- Prescription Summary -->
+                                        <div class="card" style="background: #f8f9fa; margin: 15px 0;">
+                                            <div class="card-body">
+                                                <h5><i class="fas fa-receipt me-2"></i>Prescription Summary</h5>
+                                                <div id="paymentPrescriptionSummary">
+                                                    <!-- Summary will be loaded here -->
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="action-buttons">
+                                            <button class="btn btn-primary" onclick="initiatePayment()">
+                                                <i class="fas fa-credit-card me-2"></i>Process Payment
+                                            </button>
+                                            <button class="btn btn-secondary" onclick="backToStep4()">
+                                                <i class="fas fa-arrow-left me-2"></i>Back to Signature
+                                            </button>
+                                            <button class="btn btn-outline-success" onclick="skipPayment()">
+                                                <i class="fas fa-forward me-2"></i>Skip Payment
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Payment Processing Section -->
+                                    <div class="card mt-3 hidden" id="paymentProcessingSection">
+                                        <div class="card-body">
+                                            <h4><i class="fas fa-credit-card me-2"></i>Complete Payment</h4>
+                                            
+                                            <div class="alert alert-info">
+                                                <i class="fas fa-info-circle me-2"></i>
+                                                <strong>Payment Processing</strong><br>
+                                                Please review the prescription summary above and confirm payment.
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label><strong>Payment Method:</strong></label>
+                                                <div class="border p-3 rounded bg-light">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="paymentMethod" id="cashPayment" value="cash" checked>
+                                                        <label class="form-check-label" for="cashPayment">
+                                                            <i class="fas fa-money-bill-wave me-2"></i>Cash Payment
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check mt-2">
+                                                        <input class="form-check-input" type="radio" name="paymentMethod" id="cardPayment" value="card">
+                                                        <label class="form-check-label" for="cardPayment">
+                                                            <i class="fas fa-credit-card me-2"></i>Credit/Debit Card
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check mt-2">
+                                                        <input class="form-check-input" type="radio" name="paymentMethod" id="insurancePayment" value="insurance">
+                                                        <label class="form-check-label" for="insurancePayment">
+                                                            <i class="fas fa-file-invoice me-2"></i>Insurance Billing
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="form-group mt-3">
+                                                <label for="paymentNotes"><strong>Payment Notes (Optional):</strong></label>
+                                                <textarea class="form-control" id="paymentNotes" rows="2" placeholder="Enter any payment-related notes..."></textarea>
+                                            </div>
+
+                                            <div class="action-buttons mt-4">
+                                                <button class="btn btn-success" onclick="confirmRxPayment()">
+                                                    <i class="fas fa-check me-2"></i>Complete Payment
+                                                </button>
+                                                <button class="btn btn-danger" onclick="cancelRxPayment()">
+                                                    <i class="fas fa-times me-2"></i>Cancel Payment
+                                                </button>
+                                            </div>
+                                            
+                                            <div id="rxPaymentResult" class="mt-3"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Drug Modal -->
+    <div class="modal fade" id="customDrugModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Custom Drug</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Drug Name/Strength/Dosage Form *</label>
+                        <input type="text" class="form-control" id="customDrugName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Instructions</label>
+                        <textarea class="form-control" id="customDrugInstructions" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" id="customDrugNotes" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Quantity</label>
+                        <input type="number" class="form-control" id="customDrugQuantity" value="1" min="1">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addCustomDrug()">Add Drug</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Drug Modal -->
+    <div class="modal fade" id="newDrugModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">New Drug</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="drugForm">
+                        <div class="mb-3">
+                            <label class="form-label">Drug Name/Strength/Dosage Form *</label>
+                            <input type="text" class="form-control" id="drugName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Category *</label>
+                            <select class="form-select" id="drugCategory" required>
+                                <option value="">Select Category</option>
+                                <!-- Categories will be populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" id="drugDescription" rows="2"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Tier 1 Price</label>
+                                    <input type="number" class="form-control" id="drugTier1Price" min="0" step="0.01">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Premier Price</label>
+                                    <input type="number" class="form-control" id="drugPremierPrice" min="0" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="drugStatus">
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveDrugBtn">Save Drug</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Category Modal -->
+    <div class="modal fade" id="addCategoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Drug Category</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="categoryForm">
+                        <div class="mb-3">
+                            <label class="form-label">Category Name *</label>
+                            <input type="text" class="form-control" id="categoryName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" id="categoryDescription" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveCategoryBtn">Save Category</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Profile Modal -->
+    <div class="modal fade" id="userProfileModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-user me-2"></i>User Profile</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-12 mb-4">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <div class="mb-3">
+                                        <i class="fas fa-user-circle" style="font-size: 64px; color: #2563eb;"></i>
+                                    </div>
+                                    <h4 id="profileUserName">Loading...</h4>
+                                    <p class="text-muted mb-0" id="profileUserEmail">Loading...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card mb-3">
+                                <div class="card-header">
+                                    <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>User Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small">Email</label>
+                                        <p class="mb-0" id="profileEmail">-</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small">Role</label>
+                                        <p class="mb-0" id="profileRole">-</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small">Pricing Tier</label>
+                                        <p class="mb-0">
+                                            <span class="badge bg-primary" id="profilePricingTier">-</span>
+                                        </p>
+                                    </div>
+                                    <div class="mb-0">
+                                        <label class="form-label text-muted small">Location</label>
+                                        <p class="mb-0" id="profileLocation">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card mb-3">
+                                <div class="card-header">
+                                    <h6 class="mb-0"><i class="fas fa-building me-2"></i>Clinic Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small">Clinic Name</label>
+                                        <p class="mb-0" id="profileClinicName">-</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small">Clinic Email</label>
+                                        <p class="mb-0" id="profileClinicEmail">-</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label text-muted small">Phone</label>
+                                        <p class="mb-0" id="profileClinicPhone">-</p>
+                                    </div>
+                                    <div class="mb-0">
+                                        <label class="form-label text-muted small">Address</label>
+                                        <p class="mb-0" id="profileClinicAddress">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0"><i class="fas fa-database me-2"></i>System Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label text-muted small">Database ID</label>
+                                            <p class="mb-0" id="profileDatabaseId">-</p>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label text-muted small">System Version</label>
+                                            <p class="mb-0">PEHR Secure Prescription System v7.0</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast align-items-center text-white bg-success border-0" id="liveToast" role="alert"
+        aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <strong id="toastTitle">Success</strong>: <span id="toastMessage">Operation completed
+                    successfully</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                aria-label="Close"></button>
+        </div>
+    </div>
+
+    <!-- Bootstrap & jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Production JavaScript -->
+    <script>
+        // Global variables
+        let currentUser = null;
+        let currentPrescription = null;
+        let currentRxId = null;
+        let medications = [];
+        let signatureCanvas = null;
+        let signatureCtx = null;
+        let isDrawing = false;
+        let currentPage = 'dashboard';
+
+        // Prescription workflow variables
+        let currentStep = 1;
+
+        // Initialize the application
+        $(document).ready(function () {
+            console.log("Initializing PEHR System...");
+            initializeApp();
+            setupEventListeners();
+            loadInitialData();
+        });
+
+        // Initialize the application
+        function initializeApp() {
+            console.log("Initializing application...");
+            
+            // Set current date for prescription form
+            const today = new Date().toISOString().split('T')[0];
+            $('#prescriptionDate').val(today);
+
+            // Initialize signature canvas
+            initializeSignatureCanvas();
+
+            // Set up page navigation
+            setupPageNavigation();
+
+            // Test Google Apps Script connection
+            testGoogleAppsScriptConnection();
+        }
+
+        // Test Google Apps Script connection
+        function testGoogleAppsScriptConnection() {
+            console.log("Testing Google Apps Script connection...");
+            
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    console.log("Google Apps Script connection successful");
+                })
+                .withFailureHandler(function(error) {
+                    console.error("Google Apps Script connection failed:", error);
+                    showToast('Error', 'Failed to connect to server. Please refresh the page.', 'error');
+                })
+                .getCurrentUser();
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            console.log("Setting up event listeners...");
+            
+            // Navigation
+            $('#refreshDashboard').click(function() {
+                console.log("Refreshing dashboard...");
+                loadDashboardData();
+            });
+            
+            $('#newPrescriptionBtn, #newPrescriptionBtn2, #quickNewPrescription').click(function() {
+                console.log("Opening new prescription modal...");
+                showNewPrescriptionModal();
+            });
+            
+            $('#quickNewPatient').click(function() {
+                console.log("Opening new patient modal...");
+                showNewPatientModal();
+            });
+            
+            $('#quickDrugSearch').click(function() { 
+                console.log("Navigating to drugs page...");
+                showPage('drugs'); 
+            });
+            
+            $('#quickPayment').click(function() { 
+                console.log("Navigating to payments page...");
+                showPage('payments'); 
+            });
+
+            // Sidebar toggle
+            $('#toggleSidebar').click(toggleSidebar);
+
+            // Patient management
+            $('#newPatientBtn').click(function() {
+                console.log("Opening new patient modal...");
+                showNewPatientModal();
+            });
+            
+            $('#savePatientBtn').click(function() {
+                console.log("Saving patient...");
+                savePatient();
+            });
+            
+            $('#patientSearch').on('input', function() {
+                console.log("Searching patients...");
+                searchPatients();
+            });
+            
+            $('#showInactivePatients').change(function() {
+                console.log("Loading patients with filter...");
+                loadPatients();
+            });
+
+            // Prescription management
+            $('#signatureType').change(function() {
+                console.log("Changing signature type...");
+                toggleSignatureType();
+            });
+            
+            $('#clearSignatureBtn').click(function() {
+                console.log("Clearing signature...");
+                clearSignature();
+            });
+            
+            $('#printPrescriptionBtn').click(function() {
+                console.log("Printing prescription...");
+                printPrescription();
+            });
+            
+            $('#prescriptionStatusFilter, #prescriptionDateFrom, #prescriptionDateTo').change(function() {
+                console.log("Filtering prescriptions...");
+                loadPrescriptions();
+            });
+            
+            $('#prescriptionPatientSearch').on('input', function() {
+                console.log("Searching patients for prescription...");
+                searchPatientsForPrescription();
+            });
+
+            // Drug management
+            $('#newDrugBtn').click(function() {
+                console.log("Opening new drug modal...");
+                showNewDrugModal();
+            });
+            
+            $('#saveDrugBtn').click(function() {
+                console.log("Saving drug...");
+                saveDrug();
+            });
+            
+            $('#drugSearch').on('input', function() {
+                console.log("Searching drugs...");
+                searchDrugs();
+            });
+            
+            $('#drugCategoryFilter, #drugPricingFilter').change(function() {
+                console.log("Filtering drugs...");
+                filterDrugs();
+            });
+
+            // Drug search in prescription
+            $('#drugSearchInput').on('input', function() {
+                console.log("Searching drugs for prescription...");
+                // Clear drug data when user types
+                $(this).removeData('drugId');
+                $(this).removeData('drug');
+                searchDrugsForPrescription();
+            });
+            
+            $('#drugCategorySelect').change(function() {
+                console.log("Filtering drugs for prescription...");
+                filterDrugsForPrescription();
+            });
+
+            // Category management
+            $('#addCategoryBtn').click(function() {
+                console.log("Opening add category modal...");
+                showAddCategoryModal();
+            });
+            
+            $('#saveCategoryBtn').click(function() {
+                console.log("Saving category...");
+                saveCategory();
+            });
+
+            // Payment management
+            $('#processPaymentBtn').click(function() {
+                console.log("Processing payment...");
+                processPayment();
+            });
+
+            // User dropdown
+            $('#userProfileBtn').click(function() {
+                console.log("Opening user profile...");
+                showUserProfile();
+            });
+            
+            $('#systemTestBtn').click(function() {
+                console.log("Running system test...");
+                runSystemTest();
+            });
+            
+            $('#logoutBtn').click(function() {
+                console.log("Logging out...");
+                logout();
+            });
+
+            // Close search results when clicking outside
+            $(document).click(function(e) {
+                if (!$(e.target).closest('.search-box').length) {
+                    $('.search-results').hide();
+                }
+                if (!$(e.target).closest('.drug-search-container').length) {
+                    $('#drugSearchResultsList').hide();
+                }
+            });
+
+            // Payment method selection
+            $('input[name="paymentMethod"]').change(function() {
+                $('.payment-method-option').removeClass('selected');
+                $(this).closest('.form-check').addClass('selected');
+            });
+        }
+
+        // Set up page navigation
+        function setupPageNavigation() {
+            console.log("Setting up page navigation...");
+            
+            $('a[data-page]').click(function(e) {
+                e.preventDefault();
+                const page = $(this).data('page');
+                console.log("Navigating to page:", page);
+                showPage(page);
+            });
+        }
+
+        // Show specific page
+        function showPage(page) {
+            console.log("Showing page:", page);
+            
+            // Hide all pages
+            $('.page-section').removeClass('active');
+
+            // Show selected page
+            $(`#${page}-section`).addClass('active');
+
+            // Update active nav link
+            $('.nav-link').removeClass('active');
+            $(`a[data-page="${page}"]`).addClass('active');
+
+            // Load page-specific data
+            currentPage = page;
+            switch (page) {
+                case 'dashboard':
+                    loadDashboardData();
+                    break;
+                case 'patients':
+                    loadPatients();
+                    break;
+                case 'prescriptions':
+                    loadPrescriptions();
+                    break;
+                case 'drugs':
+                    loadDrugs();
+                    break;
+                case 'payments':
+                    loadPayments();
+                    break;
+                case 'admin-pricing':
+                    if (currentUser && currentUser.isAdmin) {
+                        loadPricingOptions();
+                    }
+                    break;
+                case 'admin-categories':
+                    if (currentUser && currentUser.isAdmin) {
+                        loadCategories();
+                    }
+                    break;
+                case 'admin-import-export':
+                    if (currentUser && currentUser.isAdmin) {
+                        loadImportExport();
+                    }
+                    break;
+                case 'admin-logs':
+                    if (currentUser && currentUser.isAdmin) {
+                        loadSystemLogs();
+                    }
+                    break;
+            }
+        }
+
+        // Toggle sidebar
+        function toggleSidebar() {
+            $('#sidebar').toggleClass('collapsed');
+            $('#mainContent').toggleClass('expanded');
+
+            const icon = $('#toggleSidebar i');
+            if ($('#sidebar').hasClass('collapsed')) {
+                icon.removeClass('fa-bars').addClass('fa-chevron-right');
+            } else {
+                icon.removeClass('fa-chevron-right').addClass('fa-bars');
+            }
+        }
+
+        // Load initial data
+        function loadInitialData() {
+            console.log("Loading initial data...");
+            showLoading('Loading PEHR System...');
+
+            // Get user data from server
+            google.script.run
+                .withSuccessHandler(function(user) {
+                    console.log("User data loaded:", user);
+                    currentUser = user;
+
+                    $('#userEmail').text(user.email);
+                    $('#clinicName').text(user.affiliate.name);
+                    $('#clinicInfo').text(`${user.email} • ${user.affiliate.name}`);
+                    $('#userRole').text(user.isAdmin ? 'Administrator' : 'User');
+                    $('#databaseType').text('Live Database');
+                    $('#pricingTierBadge').text(user.pricingTier === 'Premier' ? 'Premier' : 'Tier 1');
+
+                    if (user.isAdmin) {
+                        $('#adminSection, #adminPricingItem, #adminLogsItem, #adminCategoriesItem, #adminImportExportItem').removeClass('d-none');
+                        $('#adminPatientButtons, #adminDrugButtons').show();
+                    }
+
+                    // Load initial data for dashboard
+                    loadDashboardData();
+
+                    // Populate patient dropdown in prescription form
+                    populatePatientDropdown();
+
+                    // Load drug categories
+                    loadDrugCategories();
+
+                    hideLoading();
+                    showToast('Success', 'System loaded successfully!', 'success');
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading user data:', error);
+                    showToast('Error', 'Failed to load user data: ' + error.message, 'error');
+                    hideLoading();
+                    
+                    // Fallback: Show basic interface even if data fails
+                    $('#userEmail').text('User (Offline)');
+                    $('#clinicName').text('PEHR Pharmacy System');
+                })
+                .getCurrentUser();
+        }
+
+        // Load drug categories
+        function loadDrugCategories() {
+            console.log("Loading drug categories...");
+            
+            google.script.run
+                .withSuccessHandler(function(categories) {
+                    console.log("Drug categories loaded:", categories);
+                    
+                    // Populate category dropdowns
+                    const categorySelects = ['#drugCategoryFilter', '#drugCategorySelect', '#drugCategory'];
+                    categorySelects.forEach(selector => {
+                        const select = $(selector);
+                        select.empty();
+                        select.append('<option value="">All Categories</option>');
+                        categories.forEach(category => {
+                            select.append(`<option value="${category.id}">${category.name}</option>`);
+                        });
+                    });
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading categories:', error);
+                    showToast('Warning', 'Could not load drug categories', 'warning');
+                })
+                .getDrugCategories();
+        }
+
+        // Populate patient dropdown in prescription form
+        function populatePatientDropdown() {
+            if (!currentUser) {
+                console.log("No current user, cannot populate patient dropdown");
+                return;
+            }
+
+            console.log("Populating patient dropdown...");
+
+            google.script.run
+                .withSuccessHandler(function(patients) {
+                    console.log("Patients loaded for dropdown:", patients.length);
+                    
+                    const patientSelect = $('#prescriptionPatient');
+                    patientSelect.empty();
+                    patientSelect.append('<option value="">Select a patient</option>');
+
+                    patients.forEach(patient => {
+                        patientSelect.append(`<option value="${patient.id}">${patient.fullName} (${formatDate(patient.dob)})</option>`);
+                    });
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading patients for dropdown:', error);
+                    showToast('Warning', 'Could not load patients list', 'warning');
+                })
+                .getPatients(currentUser.affiliate.id);
+        }
+
+        // Load dashboard data
+        function loadDashboardData() {
+            if (!currentUser) {
+                console.log("No current user, cannot load dashboard");
+                return;
+            }
+
+            console.log("Loading dashboard data...");
+
+            google.script.run
+                .withSuccessHandler(function(data) {
+                    console.log("Dashboard data loaded:", data);
+                    
+                    $('#patientsCount').text(data.patientsCount || 0);
+                    $('#prescriptionsCount').text(data.prescriptionsCount || 0);
+                    $('#drugsCount').text(data.drugsCount || 0);
+                    $('#revenueCount').text('$' + (data.revenue || 0).toFixed(2));
+
+                    loadRecentPrescriptions(data.recentPrescriptions || []);
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading dashboard data:', error);
+                    showToast('Error', 'Failed to load dashboard data', 'error');
+                    
+                    // Set default values
+                    $('#patientsCount').text('0');
+                    $('#prescriptionsCount').text('0');
+                    $('#drugsCount').text('0');
+                    $('#revenueCount').text('$0');
+                    
+                    $('#recentPrescriptionsTable').html('<tr><td colspan="6" class="text-center text-muted">Unable to load data</td></tr>');
+                })
+                .getDashboardData(currentUser.affiliate.id);
+        }
+
+        // Load recent prescriptions for dashboard
+        function loadRecentPrescriptions(prescriptions) {
+            console.log("Loading recent prescriptions:", prescriptions.length);
+            
+            const table = $('#recentPrescriptionsTable');
+            table.empty();
+
+            if (prescriptions.length === 0) {
+                table.append('<tr><td colspan="6" class="text-center text-muted">No prescriptions found</td></tr>');
+                return;
+            }
+
+            prescriptions.forEach(rx => {
+                const statusClass = rx.status === 'Completed' ? 'bg-success' : 'bg-secondary';
+
+                const row = `
+                    <tr>
+                        <td>${escapeHtml(rx.rxId)}</td>
+                        <td>${escapeHtml(rx.patientName)}</td>
+                        <td>${formatDate(rx.dateTime)}</td>
+                        <td><span class="badge ${statusClass}">${escapeHtml(rx.status)}</span></td>
+                        <td>$${(rx.total || 0).toFixed(2)}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary view-prescription" data-id="${escapeHtml(rx.rxId)}">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                table.append(row);
+            });
+
+            // Add event listeners to view buttons
+            $('.view-prescription').click(function() {
+                const rxId = $(this).data('id');
+                viewPrescription(rxId);
+            });
+        }
+
+        // Load patients
+        function loadPatients() {
+            if (!currentUser) {
+                console.log("No current user, cannot load patients");
+                return;
+            }
+
+            console.log("Loading patients...");
+
+            google.script.run
+                .withSuccessHandler(function(patients) {
+                    console.log("Patients loaded:", patients.length);
+                    
+                    const table = $('#patientsTable');
+                    table.empty();
+
+                    if (patients.length === 0) {
+                        table.append('<tr><td colspan="7" class="text-center text-muted">No patients found</td></tr>');
+                        return;
+                    }
+
+                    patients.forEach(patient => {
+                        const address = `${patient.street || ''}, ${patient.city || ''}, ${patient.state || ''} ${patient.zip || ''}`.replace(/^, , /, '').trim();
+
+                        const row = `
+                            <tr>
+                                <td>${escapeHtml(patient.id)}</td>
+                                <td>${escapeHtml(patient.fullName)}</td>
+                                <td>${formatDate(patient.dob)}</td>
+                                <td>${escapeHtml(patient.phone)}</td>
+                                <td>${escapeHtml(address)}</td>
+                                <td>${formatDate(patient.createdAt)}</td>
+                                <td class="action-buttons">
+                                    <button class="btn btn-sm btn-outline-primary edit-patient" data-id="${escapeHtml(patient.id)}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-info view-patient" data-id="${escapeHtml(patient.id)}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                        table.append(row);
+                    });
+
+                    // Add event listeners
+                    $('.edit-patient').click(function() {
+                        const patientId = $(this).data('id');
+                        editPatient(patientId);
+                    });
+
+                    $('.view-patient').click(function() {
+                        const patientId = $(this).data('id');
+                        viewPatient(patientId);
+                    });
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading patients:', error);
+                    showToast('Error', 'Failed to load patients: ' + error.message, 'error');
+                    
+                    $('#patientsTable').html('<tr><td colspan="7" class="text-center text-muted">Unable to load patients</td></tr>');
+                })
+                .getPatients(currentUser.affiliate.id);
+        }
+
+        // Load prescriptions
+        function loadPrescriptions() {
+            if (!currentUser) {
+                console.log("No current user, cannot load prescriptions");
+                return;
+            }
+
+            const dateFrom = $('#prescriptionDateFrom').val();
+            const dateTo = $('#prescriptionDateTo').val();
+            const status = $('#prescriptionStatusFilter').val();
+
+            console.log("Loading prescriptions with filters:", { dateFrom, dateTo, status });
+
+            google.script.run
+                .withSuccessHandler(function(prescriptions) {
+                    console.log("Prescriptions loaded:", prescriptions.length);
+                    
+                    const table = $('#prescriptionsTable');
+                    table.empty();
+
+                    if (prescriptions.length === 0) {
+                        table.append('<tr><td colspan="7" class="text-center text-muted">No prescriptions found</td></tr>');
+                        return;
+                    }
+
+                    prescriptions.forEach(rx => {
+                        const statusClass = rx.status === 'Completed' ? 'bg-success' : 'bg-secondary';
+
+                        const row = `
+                            <tr>
+                                <td>${escapeHtml(rx.rxId)}</td>
+                                <td>${escapeHtml(rx.patientName)}</td>
+                                <td>${formatDate(rx.dateTime)}</td>
+                                <td>${rx.medications ? rx.medications.length : 0} drug(s)</td>
+                                <td><span class="badge ${statusClass}">${escapeHtml(rx.status)}</span></td>
+                                <td>$${(rx.total || 0).toFixed(2)}</td>
+                                <td class="action-buttons">
+                                    <button class="btn btn-sm btn-outline-primary view-prescription" data-id="${escapeHtml(rx.rxId)}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-success print-prescription" data-id="${escapeHtml(rx.rxId)}">
+                                        <i class="fas fa-print"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                        table.append(row);
+                    });
+
+                    // Add event listeners
+                    $('.view-prescription').click(function() {
+                        const rxId = $(this).data('id');
+                        viewPrescription(rxId);
+                    });
+
+                    $('.print-prescription').click(function() {
+                        const rxId = $(this).data('id');
+                        printPrescription(rxId);
+                    });
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading prescriptions:', error);
+                    showToast('Error', 'Failed to load prescriptions: ' + error.message, 'error');
+                    
+                    $('#prescriptionsTable').html('<tr><td colspan="7" class="text-center text-muted">Unable to load prescriptions</td></tr>');
+                })
+                .getPrescriptions(currentUser.affiliate.id, dateFrom, dateTo);
+        }
+
+        // Load drugs
+        function loadDrugs() {
+            const category = $('#drugCategoryFilter').val();
+            const pricingTier = $('#drugPricingFilter').val();
+            const searchTerm = $('#drugSearch').val() || '';
+
+            console.log("Loading drugs with filters:", { category, pricingTier, searchTerm });
+
+            google.script.run
+                .withSuccessHandler(function(drugs) {
+                    console.log("Drugs loaded:", drugs.length);
+                    
+                    const table = $('#drugsTable');
+                    table.empty();
+
+                    if (drugs.length === 0) {
+                        table.append('<tr><td colspan="7" class="text-center text-muted">No drugs found</td></tr>');
+                        return;
+                    }
+
+                    // Apply filters
+                    let filteredDrugs = drugs;
+
+                    // Apply search filter
+                    if (searchTerm && searchTerm.length >= 2) {
+                        const searchLower = searchTerm.toLowerCase();
+                        filteredDrugs = filteredDrugs.filter(drug =>
+                            drug.name.toLowerCase().includes(searchLower) ||
+                            (drug.description && drug.description.toLowerCase().includes(searchLower))
+                        );
+                    }
+
+                    if (category) {
+                        filteredDrugs = filteredDrugs.filter(drug => drug.categoryId === category);
+                    }
+
+                    console.log("Filtered drugs:", filteredDrugs.length);
+
+                    filteredDrugs.forEach(drug => {
+                        const addedByText = drug.isCustom ? 'User' : 'Admin';
+                        const rowClass = drug.isCustom ? 'user-drug' : '';
+                        const statusClass = drug.approvalStatus === 'approved' ? 'bg-success' : 'bg-warning';
+                        const statusText = drug.approvalStatus === 'approved' ? 'Approved' : 'Pending';
+
+                        const row = `
+                            <tr class="${rowClass}">
+                                <td>${escapeHtml(drug.name)}</td>
+                                <td>${escapeHtml(drug.categoryId || 'Uncategorized')}</td>
+                                <td>${drug.tier1Price ? '$' + drug.tier1Price.toFixed(2) : '-'}</td>
+                                <td>${drug.premierPrice ? '$' + drug.premierPrice.toFixed(2) : '-'}</td>
+                                <td>${addedByText}</td>
+                                <td><span class="badge ${statusClass}">${statusText}</span></td>
+                                <td class="action-buttons">
+                                    ${drug.isCustom && drug.createdBy === currentUser.email ? `
+                                    <button class="btn btn-sm btn-outline-primary edit-drug" data-id="${escapeHtml(drug.id)}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    ` : ''}
+                                    ${currentUser.isAdmin && drug.isCustom ? `
+                                    <button class="btn btn-sm btn-outline-success approve-drug" data-id="${escapeHtml(drug.id)}">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    ` : ''}
+                                </td>
+                            </tr>
+                        `;
+                        table.append(row);
+                    });
+
+                    // Add event listeners
+                    $('.edit-drug').click(function() {
+                        const drugId = $(this).data('id');
+                        editDrug(drugId);
+                    });
+
+                    $('.approve-drug').click(function() {
+                        const drugId = $(this).data('id');
+                        approveDrug(drugId);
+                    });
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading drugs:', error);
+                    showToast('Error', 'Failed to load drugs: ' + error.message, 'error');
+                    
+                    $('#drugsTable').html('<tr><td colspan="7" class="text-center text-muted">Unable to load drugs</td></tr>');
+                })
+                .getDrugs(category);
+        }
+
+        // Search patients
+        function searchPatients() {
+            const query = $('#patientSearch').val();
+            if (!currentUser || !query || query.length < 2) {
+                $('#patientSearchResults').hide().empty();
+                return;
+            }
+
+            console.log("Searching patients:", query);
+
+            google.script.run
+                .withSuccessHandler(function(patients) {
+                    console.log("Patient search results:", patients.length);
+                    
+                    const results = $('#patientSearchResults');
+                    results.empty();
+
+                    if (patients.length === 0) {
+                        results.append('<div class="search-result-item text-muted">No patients found</div>');
+                    } else {
+                        patients.forEach(patient => {
+                            const item = $(`<div class="search-result-item">${escapeHtml(patient.fullName)} (${formatDate(patient.dob)})</div>`);
+                            item.click(function() {
+                                $('#patientSearch').val(patient.fullName);
+                                results.hide();
+                            });
+                            results.append(item);
+                        });
+                    }
+
+                    results.show();
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error searching patients:', error);
+                    $('#patientSearchResults').hide().empty();
+                })
+                .searchPatients(currentUser.affiliate.id, query);
+        }
+
+        // Search patients for prescription
+        function searchPatientsForPrescription() {
+            const query = $('#prescriptionPatientSearch').val();
+            if (!currentUser || !query || query.length < 2) {
+                $('#prescriptionPatientResults').hide().empty();
+                return;
+            }
+
+            console.log("Searching patients for prescription:", query);
+
+            google.script.run
+                .withSuccessHandler(function(patients) {
+                    console.log("Patient search results for prescription:", patients.length);
+                    
+                    const results = $('#prescriptionPatientResults');
+                    results.empty();
+
+                    if (patients.length === 0) {
+                        results.append('<div class="search-result-item text-muted">No patients found</div>');
+                    } else {
+                        patients.forEach(patient => {
+                            const item = $(`<div class="search-result-item">${escapeHtml(patient.fullName)} (${formatDate(patient.dob)})</div>`);
+                            item.click(function() {
+                                $('#prescriptionPatient').val(patient.id);
+                                $('#prescriptionPatientSearch').val(patient.fullName);
+                                results.hide();
+                            });
+                            results.append(item);
+                        });
+                    }
+
+                    results.show();
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error searching patients for prescription:', error);
+                    $('#prescriptionPatientResults').hide().empty();
+                })
+                .searchPatients(currentUser.affiliate.id, query);
+        }
+
+        // Search drugs for prescription
+        function searchDrugsForPrescription() {
+            const query = $('#drugSearchInput').val();
+            const category = $('#drugCategorySelect').val();
+
+            if (!query || query.length < 2) {
+                $('#drugSearchResultsList').hide().empty();
+                return;
+            }
+
+            console.log("Searching drugs for prescription:", { query, category });
+
+            google.script.run
+                .withSuccessHandler(function(drugs) {
+                    console.log("Drug search results for prescription:", drugs.length);
+                    
+                    const results = $('#drugSearchResultsList');
+                    results.empty();
+
+                    if (drugs.length === 0) {
+                        results.append('<div class="drug-search-result text-muted">No drugs found</div>');
+                    } else {
+                        drugs.forEach(drug => {
+                            const price = currentUser.pricingTier === 'Premier' ? drug.premierPrice : drug.tier1Price;
+                            const item = $(`<div class="drug-search-result">${escapeHtml(drug.name)} - $${price ? price.toFixed(2) : 'N/A'}</div>`);
+                            item.click(function() {
+                                $('#drugSearchInput').val(drug.name);
+                                $('#drugSearchInput').data('drugId', drug.id);
+                                $('#drugSearchInput').data('drug', drug);
+                                results.hide();
+
+                                // Show price preview
+                                if (price) {
+                                    $('#pricePreview').removeClass('hidden').html(`
+                                        <strong>Price Preview:</strong> $${price.toFixed(2)} per unit (${currentUser.pricingTier})
+                                    `);
+                                }
+                            });
+                            results.append(item);
+                        });
+                    }
+
+                    results.show();
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error searching drugs for prescription:', error);
+                    $('#drugSearchResultsList').hide().empty();
+                })
+                .searchDrugs(query, category);
+        }
+
+        // Filter drugs for prescription by category
+        function filterDrugsForPrescription() {
+            // Trigger search to update results
+            if ($('#drugSearchInput').val().length >= 2) {
+                searchDrugsForPrescription();
+            }
+        }
+
+        // Filter drugs (for drugs management page)
+        function filterDrugs() {
+            loadDrugs();
+        }
+
+        // Show new patient modal
+        function showNewPatientModal() {
+            console.log("Opening new patient modal...");
+            // Reset form
+            $('#patientForm')[0].reset();
+            $('#newPatientModal').modal('show');
+        }
+
+        // Save patient
+        function savePatient() {
+            console.log("Saving patient...");
+            const form = $('#patientForm')[0];
+
+            if (!form.checkValidity()) {
+                console.log("Form validation failed");
+                form.reportValidity();
+                return;
+            }
+
+            const patientData = {
+                fullName: $('#patientFirstName').val() + ' ' + $('#patientLastName').val(),
+                dob: $('#patientDob').val(),
+                phone: $('#patientPhone').val(),
+                email: $('#patientEmail').val(),
+                street: $('#patientStreet').val(),
+                city: $('#patientCity').val(),
+                state: $('#patientState').val(),
+                zip: $('#patientZip').val(),
+                notes: $('#patientNotes').val()
+            };
+
+            console.log("Patient data:", patientData);
+            showLoading('Saving patient...');
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    console.log("Patient saved successfully:", result);
+                    hideLoading();
+                    $('#newPatientModal').modal('hide');
+                    showToast('Success', result.message, 'success');
+
+                    // Refresh patients table if we're on the patients page
+                    if (currentPage === 'patients') {
+                        loadPatients();
+                    }
+
+                    // Update dashboard counts
+                    loadDashboardData();
+
+                    // Update patient dropdown in prescription form
+                    populatePatientDropdown();
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error saving patient:', error);
+                    hideLoading();
+                    showToast('Error', 'Failed to save patient: ' + error.message, 'error');
+                })
+                .createPatient(patientData);
+        }
+
+        // Edit patient
+        function editPatient(patientId) {
+            console.log("Editing patient:", patientId);
+            // Implementation for editing patient
+            showToast('Info', 'Edit patient functionality would be implemented here', 'info');
+        }
+
+        // View patient
+        function viewPatient(patientId) {
+            console.log("Viewing patient:", patientId);
+            // Implementation for viewing patient details
+            showToast('Info', 'View patient details would be implemented here', 'info');
+        }
+
+        // Show new prescription modal
+        function showNewPrescriptionModal() {
+            console.log("Opening new prescription modal...");
+            // Reset form
+            $('#prescriptionForm')[0].reset();
+            $('#medicationsList').empty();
+            medications = [];
+
+            // Reset signature
+            $('#signatureType').val('digital');
+            toggleSignatureType();
+            clearSignature();
+
+            // Reset step indicators
+            currentStep = 1;
+            updateStepIndicators();
+
+            $('#newPrescriptionModal').modal('show');
+        }
+
+        // Update step indicators
+        function updateStepIndicators() {
+            console.log("Updating step indicators to step:", currentStep);
+            // Reset all steps
+            $('.step').removeClass('active completed');
+
+            // Set active step
+            $(`#step${currentStep}-indicator`).addClass('active');
+
+            // Set completed steps
+            for (let i = 1; i < currentStep; i++) {
+                $(`#step${i}-indicator`).addClass('completed');
+            }
+        }
+
+        // Show step
+        function showStep(stepNumber) {
+            console.log("Showing step:", stepNumber);
+            $('.prescription-step').removeClass('active');
+            $(`#step${stepNumber}`).addClass('active');
+            currentStep = stepNumber;
+            updateStepIndicators();
+        }
+
+        // Step 1: Proceed to Step 2
+        function proceedToStep2() {
+            console.log("Proceeding to step 2...");
+            const patientSelect = document.getElementById('prescriptionPatient');
+            if (!patientSelect.value) {
+                alert('Please select a patient');
+                return;
+            }
+
+            showStep(2);
+        }
+
+        // Step 2: Back to Step 1
+        function backToStep1() {
+            console.log("Going back to step 1...");
+            showStep(1);
+        }
+
+        // Step 2: Create New Prescription
+        function createNewPrescription() {
+            console.log("Creating new prescription...");
+            const billingType = document.getElementById('billingType').value;
+            const shipTo = document.getElementById('shipTo').value;
+
+            if (!billingType || !shipTo) {
+                alert('Please fill all required fields');
+                return;
+            }
+
+            const rxData = {
+                patientId: document.getElementById('prescriptionPatient').value,
+                billingType: billingType,
+                shipTo: shipTo,
+                instructions: document.getElementById('instructions').value,
+                notes: document.getElementById('rxNotes').value
+            };
+
+            console.log("Prescription data:", rxData);
+            showLoading('Creating prescription...');
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    console.log("Prescription created successfully:", result);
+                    hideLoading();
+                    currentRxId = result.rxId;
+                    currentPrescription = {
+                        id: result.rxId,
+                        patientId: rxData.patientId,
+                        billingType: rxData.billingType,
+                        shipTo: rxData.shipTo,
+                        instructions: rxData.instructions,
+                        notes: rxData.notes,
+                        medications: [],
+                        status: 'Draft'
+                    };
+
+                    showStep(3);
+                    showToast('Success', result.message, 'success');
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error creating prescription:', error);
+                    hideLoading();
+                    showToast('Error', 'Failed to create prescription: ' + error.message, 'error');
+                })
+                .createPrescription(rxData);
+        }
+
+        // Step 3: Back to Step 2
+        function backToStep2() {
+            console.log("Going back to step 2...");
+            showStep(2);
+        }
+
+        // Step 3: Show Signature Step
+        function showSignatureStep() {
+            console.log("Proceeding to signature step...");
+            if (medications.length === 0) {
+                alert('Please add at least one medication');
+                return;
+            }
+
+            // Update prescription summary
+            updatePrescriptionSummary();
+
+            showStep(4);
+        }
+
+        // Step 4: Back to Step 3
+        function backToStep3() {
+            console.log("Going back to step 3...");
+            showStep(3);
+        }
+
+        // Step 4: Sign and Proceed to Payment
+        function signAndProceedToPayment() {
+            console.log("Signing and proceeding to payment...");
+            // Check if signature is provided
+            const signatureType = $('#signatureType').val();
+            let signatureData = {};
+
+            if (signatureType === 'digital') {
+                const name = $('#digitalSignatureName').val();
+                if (!name) {
+                    alert('Please enter your name for digital signature');
+                    return;
+                }
+                signatureData = {
+                    signatureType: 'digital',
+                    digitalSignature: name,
+                    finalNotes: $('#signatureNotes').val()
+                };
+            } else {
+                // For manual signature, check if signature was drawn
+                const canvas = document.getElementById('signatureCanvas');
+                if (canvas && canvas.toDataURL() === canvas.toDataURL()) {
+                    // Check if canvas is empty (same as initial state)
+                    alert('Please provide a manual signature');
+                    return;
+                }
+                signatureData = {
+                    signatureType: 'manual',
+                    signature: canvas.toDataURL(),
+                    finalNotes: $('#signatureNotes').val()
+                };
+            }
+
+            console.log("Signature data:", signatureData);
+            showLoading('Signing prescription...');
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    console.log("Prescription signed successfully:", result);
+                    hideLoading();
+                    
+                    // Go to payment step
+                    showPaymentStep();
+                    showToast('Success', result.message, 'success');
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error signing prescription:', error);
+                    hideLoading();
+                    showToast('Error', 'Failed to sign prescription: ' + error.message, 'error');
+                })
+                .signAndFinalizePrescription(currentRxId, signatureData);
+        }
+
+        // Step 5: Payment - yangi struktura
+        function showPaymentStep() {
+            console.log("Showing payment step...");
+            
+            // Update payment summary first
+            updatePaymentSummary();
+            
+            // Ensure both sections are in correct state
+            $('#paymentMainSection').removeClass('hidden');
+            $('#paymentProcessingSection').addClass('hidden');
+            
+            showStep(5);
+        }
+
+        // Step 5: Back to Step 4
+        function backToStep4() {
+            console.log("Going back to step 4...");
+            showStep(4);
+        }
+
+        // Toggle signature type
+        function toggleSignatureType() {
+            const type = $('#signatureType').val();
+            console.log("Toggling signature type to:", type);
+
+            if (type === 'digital') {
+                $('#digitalSignatureSection').show();
+                $('#manualSignatureSection').hide();
+            } else {
+                $('#digitalSignatureSection').hide();
+                $('#manualSignatureSection').show();
+            }
+        }
+
+        // Initialize signature canvas
+        function initializeSignatureCanvas() {
+            signatureCanvas = document.getElementById('signatureCanvas');
+            if (signatureCanvas) {
+                signatureCtx = signatureCanvas.getContext('2d');
+                signatureCtx.lineWidth = 2;
+                signatureCtx.lineCap = 'round';
+                signatureCtx.lineJoin = 'round';
+                signatureCtx.strokeStyle = '#000';
+
+                // Add event listeners for drawing
+                signatureCanvas.addEventListener('mousedown', startDrawing);
+                signatureCanvas.addEventListener('mousemove', draw);
+                signatureCanvas.addEventListener('mouseup', stopDrawing);
+                signatureCanvas.addEventListener('mouseout', stopDrawing);
+
+                // Touch events for mobile devices
+                signatureCanvas.addEventListener('touchstart', startDrawingTouch);
+                signatureCanvas.addEventListener('touchmove', drawTouch);
+                signatureCanvas.addEventListener('touchend', stopDrawing);
+            }
+        }
+
+        // Start drawing on mouse down
+        function startDrawing(e) {
+            isDrawing = true;
+            const rect = signatureCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            signatureCtx.beginPath();
+            signatureCtx.moveTo(x, y);
+        }
+
+        // Start drawing on touch
+        function startDrawingTouch(e) {
+            e.preventDefault();
+            isDrawing = true;
+            const rect = signatureCanvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            signatureCtx.beginPath();
+            signatureCtx.moveTo(x, y);
+        }
+
+        // Draw on mouse move
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = signatureCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            signatureCtx.lineTo(x, y);
+            signatureCtx.stroke();
+        }
+
+        // Draw on touch move
+        function drawTouch(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const rect = signatureCanvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            signatureCtx.lineTo(x, y);
+            signatureCtx.stroke();
+        }
+
+        // Stop drawing
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        // Clear signature
+        function clearSignature() {
+            if (signatureCtx) {
+                signatureCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+            }
+        }
+
+        // Show custom drug modal
+        function showCustomDrugModal() {
+            console.log("Opening custom drug modal...");
+            $('#customDrugModal').modal('show');
+        }
+
+        // Add custom drug
+        function addCustomDrug() {
+            console.log("Adding custom drug...");
+            const name = $('#customDrugName').val();
+            const instructions = $('#customDrugInstructions').val();
+            const notes = $('#customDrugNotes').val();
+            const quantity = $('#customDrugQuantity').val();
+
+            if (!name) {
+                alert('Please enter drug name');
+                return;
+            }
+
+            if (!currentRxId) {
+                alert('Please create a prescription first');
+                return;
+            }
+
+            const customDrugId = 'CUSTOM_' + Date.now();
+            const lineData = {
+                rxId: currentRxId,
+                drugId: customDrugId,
+                drugName: name,
+                quantity: parseInt(quantity),
+                instructions: instructions,
+                comments: notes,
+                unitPrice: 10.00
+            };
+
+            console.log("Custom drug data:", lineData);
+            showLoading('Adding custom drug...');
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    console.log("Custom drug added successfully:", result);
+                    hideLoading();
+
+                    const medication = {
+                        drugId: customDrugId,
+                        drugName: result.drugName,
+                        quantity: parseInt(quantity),
+                        instructions: instructions,
+                        comments: notes,
+                        unitPrice: result.unitPrice,
+                        totalPrice: result.lineTotal,
+                        pricingSource: result.priceSource,
+                        isCustom: true
+                    };
+
+                    medications.push(medication);
+
+                    // Update table
+                    updateMedicationsList();
+
+                    // Reset form and close modal
+                    $('#customDrugName').val('');
+                    $('#customDrugInstructions').val('');
+                    $('#customDrugNotes').val('');
+                    $('#customDrugQuantity').val('1');
+                    $('#customDrugModal').modal('hide');
+
+                    // Update total
+                    updateGrandTotal();
+
+                    showToast('Success', 'Custom drug added successfully', 'success');
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error adding custom drug:', error);
+                    hideLoading();
+                    showToast('Error', 'Failed to add custom drug: ' + error.message, 'error');
+                })
+                .addPrescriptionLine(lineData);
+        }
+
+        // Step 3: Add medication line
+        function addMedicationLine() {
+            console.log("Adding medication line...");
+            const drugName = $('#drugSearchInput').val();
+            const drugId = $('#drugSearchInput').data('drugId');
+            const quantity = $('#quantity').val();
+            const instructions = $('#medicationInstructions').val() || '';
+            const comments = $('#medicationComments').val() || '';
+
+            if (!drugName || !quantity) {
+                alert('Please select a drug and enter quantity');
+                return;
+            }
+
+            if (!drugId) {
+                alert('Please select a drug from the search results');
+                return;
+            }
+
+            // Find the selected drug to get its ID
+            const lineData = {
+                rxId: currentRxId,
+                drugId: drugId,
+                drugName: drugName,
+                quantity: parseInt(quantity),
+                instructions: instructions,
+                comments: comments
+            };
+
+            console.log("Medication line data:", lineData);
+            showLoading('Adding medication...');
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    console.log("Medication added successfully:", result);
+                    hideLoading();
+
+                    const medication = {
+                        drugId: result.drugId,
+                        drugName: result.drugName,
+                        quantity: parseInt(quantity),
+                        instructions: instructions,
+                        comments: comments,
+                        unitPrice: result.unitPrice,
+                        totalPrice: result.lineTotal,
+                        pricingSource: result.priceSource,
+                        isCustom: false
+                    };
+
+                    medications.push(medication);
+
+                    // Update table
+                    updateMedicationsList();
+
+                    // Reset form
+                    $('#drugSearchInput').val('');
+                    $('#drugSearchInput').removeData('drugId');
+                    $('#drugSearchInput').removeData('drug');
+                    $('#quantity').val('1');
+                    $('#medicationInstructions').val('');
+                    $('#medicationComments').val('');
+                    $('#pricePreview').addClass('hidden');
+
+                    // Update total
+                    updateGrandTotal();
+
+                    showToast('Success', 'Medication added successfully', 'success');
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error adding medication:', error);
+                    hideLoading();
+                    showToast('Error', 'Failed to add medication: ' + error.message, 'error');
+                })
+                .addPrescriptionLine(lineData);
+        }
+
+        // Update medications list in step 3
+        function updateMedicationsList() {
+            console.log("Updating medications list, count:", medications.length);
+            const table = $('#medicationsList');
+            table.empty();
+
+            medications.forEach((med, index) => {
+                const row = `
+                    <tr>
+                        <td>${escapeHtml(med.drugName)}</td>
+                        <td>${med.quantity}</td>
+                        <td>
+                            <input type="text" class="form-control form-control-sm" value="${escapeHtml(med.instructions || '')}" 
+                                   onchange="updateMedicationInstructions(${index}, this.value)" placeholder="Enter instructions">
+                        </td>
+                        <td>
+                            <input type="text" class="form-control form-control-sm" value="${escapeHtml(med.comments || '')}" 
+                                   onchange="updateMedicationNotes(${index}, this.value)" placeholder="Enter notes">
+                        </td>
+                        <td>$${med.unitPrice ? med.unitPrice.toFixed(2) : '0.00'}</td>
+                        <td>$${med.totalPrice ? med.totalPrice.toFixed(2) : '0.00'}</td>
+                        <td>${escapeHtml(med.pricingSource || 'Custom')}</td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="removeMedication(${index})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                table.append(row);
+            });
+        }
+
+        // Update medication instructions
+        function updateMedicationInstructions(medicationIndex, instructions) {
+            console.log("Updating medication instructions:", medicationIndex, instructions);
+            if (medications[medicationIndex]) {
+                medications[medicationIndex].instructions = instructions;
+            }
+        }
+
+        // Update medication notes
+        function updateMedicationNotes(medicationIndex, notes) {
+            console.log("Updating medication notes:", medicationIndex, notes);
+            if (medications[medicationIndex]) {
+                medications[medicationIndex].comments = notes;
+            }
+        }
+
+        // Remove medication
+        function removeMedication(medicationIndex) {
+            console.log("Removing medication:", medicationIndex);
+            medications.splice(medicationIndex, 1);
+            updateMedicationsList();
+            updateGrandTotal();
+        }
+
+        // Update grand total
+        function updateGrandTotal() {
+            const grandTotal = medications.reduce((sum, med) => sum + (med.totalPrice || 0), 0);
+            console.log("Updating grand total:", grandTotal);
+            $('#grandTotal').text('$' + grandTotal.toFixed(2));
+        }
+
+        // Update prescription summary
+        function updatePrescriptionSummary() {
+            console.log("Updating prescription summary...");
+            const summary = document.getElementById('prescriptionSummary');
+            const total = medications.reduce((sum, med) => sum + (med.totalPrice || 0), 0);
+
+            let html = `
+                <p><strong>Prescription ID:</strong> ${escapeHtml(currentRxId)}</p>
+                <p><strong>Patient:</strong> ${escapeHtml($('#prescriptionPatient option:selected').text())}</p>
+                <p><strong>Billing Type:</strong> ${escapeHtml(currentPrescription.billingType)}</p>
+                <p><strong>Ship To:</strong> ${escapeHtml(currentPrescription.shipTo)}</p>
+                <p><strong>Medications:</strong> ${medications.length} item(s)</p>
+                <p><strong>Total Amount:</strong> $${total.toFixed(2)}</p>
+            `;
+
+            if (currentPrescription.instructions) {
+                html += `<p><strong>Instructions:</strong> ${escapeHtml(currentPrescription.instructions)}</p>`;
+            }
+
+            summary.innerHTML = html;
+        }
+
+        // ============================================
+        // PAYMENT FUNCTIONS - TO'G'RILANGAN VERSIYA
+        // ============================================
+
+        function updatePaymentSummary() {
+            console.log("Updating payment summary...");
+            const total = medications.reduce((sum, med) => sum + (med.totalPrice || 0), 0);
+            $('#paymentAmount').val(`$${total.toFixed(2)}`);
+
+            const summary = $('#paymentPrescriptionSummary');
+            
+            let html = `
+                <div class="border-bottom pb-2 mb-2">
+                    <strong>Prescription:</strong> ${escapeHtml(currentRxId)}<br>
+                    <strong>Patient:</strong> ${escapeHtml($('#prescriptionPatient option:selected').text())}<br>
+                    <strong>Total Amount:</strong> <span class="text-success fw-bold">$${total.toFixed(2)}</span>
+                </div>
+                <div>
+                    <strong>Medications (${medications.length}):</strong>
+                    <div class="mt-2" style="max-height: 150px; overflow-y: auto;">
+            `;
+
+            medications.forEach(med => {
+                html += `
+                    <div class="d-flex justify-content-between border-bottom pb-1 mb-1">
+                        <span>${escapeHtml(med.drugName)}</span>
+                        <span class="fw-bold">$${(med.totalPrice || 0).toFixed(2)}</span>
+                    </div>
+                `;
+            });
+
+            html += `</div></div>`;
+            summary.html(html);
+        }
+
+        function refreshPrescriptionTotal() {
+            console.log("Refreshing prescription total...");
+            updatePaymentSummary();
+            showToast('Info', 'Total amount refreshed', 'info');
+        }
+
+        function initiatePayment() {
+            console.log("Initiating payment...");
+            const totalAmount = medications.reduce((sum, med) => sum + (med.totalPrice || 0), 0);
+
+            if (totalAmount <= 0) {
+                showToast('Error', 'Please add medications before processing payment', 'error');
+                return;
+            }
+
+            // Hide the main payment section and show Stripe payment section
+            $('#paymentProcessingSection').removeClass('hidden');
+            $('#paymentMainSection').addClass('hidden');
+
+            showToast('Info', 'Please enter payment details', 'info');
+        }
+
+        function confirmRxPayment() {
+            console.log("Confirming payment...");
+            
+            // Payment processing simulation
+            showLoading('Processing payment...');
+            
+            setTimeout(() => {
+                hideLoading();
+                showToast('Success', 'Payment processed successfully!', 'success');
+
+                // Close modal and refresh
+                setTimeout(() => {
+                    $('#newPrescriptionModal').modal('hide');
+                    loadDashboardData();
+                    
+                    // Reset everything
+                    resetPrescriptionForm();
+                }, 1500);
+            }, 2000);
+        }
+
+        function cancelRxPayment() {
+            console.log("Canceling payment...");
+            $('#paymentProcessingSection').addClass('hidden');
+            $('#paymentMainSection').removeClass('hidden');
+            $('#rxPaymentResult').html('');
+            showToast('Warning', 'Payment cancelled', 'warning');
+        }
+
+        function skipPayment() {
+            console.log("Skipping payment...");
+            if (confirm('Are you sure you want to skip payment? The prescription will be created but marked as unpaid.')) {
+                showToast('Info', 'Prescription created without payment', 'info');
+
+                // Close modal and refresh
+                setTimeout(() => {
+                    $('#newPrescriptionModal').modal('hide');
+                    loadDashboardData();
+                    
+                    // Reset everything
+                    resetPrescriptionForm();
+                }, 1000);
+            }
+        }
+
+        function resetPrescriptionForm() {
+            console.log("Resetting prescription form...");
+            // Reset all form fields and variables
+            $('#prescriptionForm')[0].reset();
+            $('#medicationsList').empty();
+            medications = [];
+            currentRxId = null;
+            currentPrescription = null;
+            currentStep = 1;
+            
+            // Reset signature
+            clearSignature();
+            $('#signatureType').val('digital');
+            toggleSignatureType();
+        }
+
+        // View prescription
+        function viewPrescription(rxId) {
+            console.log("Viewing prescription:", rxId);
+            // Implementation for viewing prescription details
+            showToast('Info', 'View prescription details would be implemented here', 'info');
+        }
+
+        // Print prescription
+        function printPrescription(rxId) {
+            console.log("Printing prescription:", rxId);
+            // Implementation for printing prescription
+            showToast('Info', 'Print prescription functionality would be implemented here', 'info');
+        }
+
+        // Show new drug modal
+        function showNewDrugModal() {
+            console.log("Opening new drug modal...");
+            // Reset form
+            $('#drugForm')[0].reset();
+            $('#newDrugModal').modal('show');
+        }
+
+        // Save drug
+        function saveDrug() {
+            console.log("Saving drug...");
+            const form = $('#drugForm')[0];
+
+            if (!form.checkValidity()) {
+                console.log("Drug form validation failed");
+                form.reportValidity();
+                return;
+            }
+
+            const drugData = {
+                name: $('#drugName').val(),
+                description: $('#drugDescription').val(),
+                categoryId: $('#drugCategory').val(),
+                tier1Price: parseFloat($('#drugTier1Price').val()) || 0,
+                premierPrice: parseFloat($('#drugPremierPrice').val()) || 0
+            };
+
+            console.log("Drug data:", drugData);
+            showLoading('Saving drug...');
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    console.log("Drug saved successfully:", result);
+                    hideLoading();
+                    $('#newDrugModal').modal('hide');
+                    showToast('Success', result.message, 'success');
+
+                    // Refresh drugs table if we're on the drugs page
+                    if (currentPage === 'drugs') {
+                        loadDrugs();
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error saving drug:', error);
+                    hideLoading();
+                    showToast('Error', 'Failed to save drug: ' + error.message, 'error');
+                })
+                .createDrug(drugData);
+        }
+
+        // Edit drug
+        function editDrug(drugId) {
+            console.log("Editing drug:", drugId);
+            // Implementation for editing drug
+            showToast('Info', 'Edit drug functionality would be implemented here', 'info');
+        }
+
+        // Approve drug
+        function approveDrug(drugId) {
+            console.log("Approving drug:", drugId);
+            if (confirm('Are you sure you want to approve this custom drug and add it to the main database?')) {
+                showLoading('Approving drug...');
+
+                google.script.run
+                    .withSuccessHandler(function(result) {
+                        console.log("Drug approved successfully:", result);
+                        hideLoading();
+                        showToast('Success', result.message, 'success');
+                        loadDrugs();
+                    })
+                    .withFailureHandler(function(error) {
+                        console.error('Error approving drug:', error);
+                        hideLoading();
+                        showToast('Error', 'Failed to approve drug: ' + error.message, 'error');
+                    })
+                    .approveCustomDrug(drugId);
+            }
+        }
+
+        // Show add category modal
+        function showAddCategoryModal() {
+            console.log("Opening add category modal...");
+            // Reset form
+            $('#categoryForm')[0].reset();
+            $('#addCategoryModal').modal('show');
+        }
+
+        // Save category
+        function saveCategory() {
+            console.log("Saving category...");
+            const form = $('#categoryForm')[0];
+
+            if (!form.checkValidity()) {
+                console.log("Category form validation failed");
+                form.reportValidity();
+                return;
+            }
+
+            const categoryData = {
+                name: $('#categoryName').val(),
+                description: $('#categoryDescription').val()
+            };
+
+            console.log("Category data:", categoryData);
+            showLoading('Saving category...');
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    console.log("Category saved successfully:", result);
+                    hideLoading();
+                    $('#addCategoryModal').modal('hide');
+                    showToast('Success', result.message, 'success');
+
+                    // Refresh categories and reload drug categories
+                    loadCategories();
+                    loadDrugCategories();
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error saving category:', error);
+                    hideLoading();
+                    showToast('Error', 'Failed to save category: ' + error.message, 'error');
+                })
+                .createDrugCategory(categoryData);
+        }
+
+        // Load categories
+        function loadCategories() {
+            if (!currentUser || !currentUser.isAdmin) {
+                console.log("User not admin, cannot load categories");
+                return;
+            }
+
+            console.log("Loading categories...");
+
+            google.script.run
+                .withSuccessHandler(function(categories) {
+                    console.log("Categories loaded:", categories.length);
+                    const table = $('#categoriesTable');
+                    table.empty();
+
+                    if (categories.length === 0) {
+                        table.append('<tr><td colspan="4" class="text-center text-muted">No categories found</td></tr>');
+                        return;
+                    }
+
+                    categories.forEach(category => {
+                        const row = `
+                            <tr>
+                                <td>${escapeHtml(category.name)}</td>
+                                <td>${escapeHtml(category.description)}</td>
+                                <td>0</td> <!-- Drug count would be calculated -->
+                                <td class="action-buttons">
+                                    <button class="btn btn-sm btn-outline-danger delete-category" data-id="${escapeHtml(category.id)}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                        table.append(row);
+                    });
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading categories:', error);
+                    showToast('Error', 'Failed to load categories', 'error');
+                })
+                .getDrugCategories();
+        }
+
+        // Load payments
+        function loadPayments() {
+            if (!currentUser) {
+                console.log("No current user, cannot load payments");
+                return;
+            }
+
+            console.log("Loading payments...");
+
+            google.script.run
+                .withSuccessHandler(function(payments) {
+                    console.log("Payments loaded:", payments.length);
+                    const table = $('#paymentsTable');
+                    table.empty();
+
+                    if (payments.length === 0) {
+                        table.append('<tr><td colspan="7" class="text-center text-muted">No payments found</td></tr>');
+                        return;
+                    }
+
+                    payments.forEach(payment => {
+                        const statusClass = payment.status === 'succeeded' ? 'bg-success' :
+                            payment.status === 'pending' ? 'bg-warning' : 'bg-secondary';
+
+                        const row = `
+                            <tr>
+                                <td>${escapeHtml(payment.paymentId)}</td>
+                                <td>${escapeHtml(payment.rxId)}</td>
+                                <td>${formatDate(payment.createdAt)}</td>
+                                <td>$${(payment.amount || 0).toFixed(2)}</td>
+                                <td>Stripe</td>
+                                <td><span class="badge ${statusClass}">${escapeHtml(payment.status)}</span></td>
+                                <td class="action-buttons">
+                                    <button class="btn btn-sm btn-outline-primary view-payment" data-id="${escapeHtml(payment.paymentId)}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                        table.append(row);
+                    });
+
+                    // Add event listeners for view buttons
+                    $('.view-payment').click(function() {
+                        const paymentId = $(this).data('id');
+                        viewPayment(paymentId);
+                    });
+                })
+                .withFailureHandler(function(error) {
+                    console.error('Error loading payments:', error);
+                    showToast('Error', 'Failed to load payments', 'error');
+                    $('#paymentsTable').html('<tr><td colspan="7" class="text-center text-muted">Unable to load payments</td></tr>');
+                })
+                .getPayments(currentUser.affiliate.id);
+        }
+
+        // View payment
+        function viewPayment(paymentId) {
+            console.log("Viewing payment:", paymentId);
+            showToast('Info', 'View payment details would be implemented here', 'info');
+        }
+
+        // Process payment
+        function processPayment() {
+            console.log("Processing payment...");
+            showToast('Info', 'Process payment functionality would be implemented here', 'info');
+        }
+
+        // Load pricing options
+        function loadPricingOptions() {
+            console.log("Loading pricing options...");
+            if (!currentUser || !currentUser.isAdmin) {
+                showToast('Error', 'Admin access required', 'error');
+                return;
+            }
+            showToast('Info', 'Pricing options functionality would be implemented here', 'info');
+        }
+
+        // Load import/export
+        function loadImportExport() {
+            console.log("Loading import/export...");
+            if (!currentUser || !currentUser.isAdmin) {
+                showToast('Error', 'Admin access required', 'error');
+                return;
+            }
+            showToast('Info', 'Import/Export functionality would be implemented here', 'info');
+        }
+
+        // Load system logs
+        function loadSystemLogs() {
+            console.log("Loading system logs...");
+            if (!currentUser || !currentUser.isAdmin) {
+                showToast('Error', 'Admin access required', 'error');
+                return;
+            }
+            showToast('Info', 'System logs functionality would be implemented here', 'info');
+        }
+
+        // Update pricing
+        function updatePricing() {
+            console.log("Updating pricing...");
+            showToast('Info', 'Update pricing functionality would be implemented here', 'info');
+        }
+
+        // Export logs
+        function exportLogs() {
+            console.log("Exporting logs...");
+            showToast('Info', 'Export logs functionality would be implemented here', 'info');
+        }
+
+        // Clear logs
+        function clearLogs() {
+            console.log("Clearing logs...");
+            showToast('Info', 'Clear logs functionality would be implemented here', 'info');
+        }
+
+        // Import data
+        function importData() {
+            console.log("Importing data...");
+            showToast('Info', 'Import data functionality would be implemented here', 'info');
+        }
+
+        // Export data
+        function exportData() {
+            console.log("Exporting data...");
+            showToast('Info', 'Export data functionality would be implemented here', 'info');
+        }
+
+        // Show user profile
+        function showUserProfile() {
+            console.log("Opening user profile...");
+            if (!currentUser) {
+                showToast('Error', 'User data not loaded', 'error');
+                return;
+            }
+
+            // Populate profile modal with user data
+            $('#profileUserName').text(currentUser.user?.name || currentUser.email);
+            $('#profileUserEmail').text(currentUser.email);
+            $('#profileEmail').text(currentUser.email);
+            $('#profileRole').text(currentUser.isAdmin ? 'Administrator' : (currentUser.user?.role || 'User'));
+            $('#profilePricingTier').text(currentUser.pricingTier === 'Premier' ? 'Premier' : 'Tier 1');
+            $('#profileLocation').text(currentUser.user?.location || 'Default');
+            $('#profileClinicName').text(currentUser.affiliate?.name || 'N/A');
+            $('#profileClinicEmail').text(currentUser.affiliate?.email || 'N/A');
+            $('#profileClinicPhone').text(currentUser.affiliate?.phone || 'N/A');
+            $('#profileClinicAddress').text(currentUser.affiliate?.address || 'N/A');
+            $('#profileDatabaseId').text(currentUser.databaseId || 'included_database');
+
+            // Show modal
+            $('#userProfileModal').modal('show');
+        }
+
+        // Run system test
+        function runSystemTest() {
+            console.log("Running system test...");
+            showLoading('Running system tests...');
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    console.log("System test completed:", result);
+                    hideLoading();
+                    showToast('Success', result.message, 'success');
+                })
+                .withFailureHandler(function(error) {
+                    console.error('System test failed:', error);
+                    hideLoading();
+                    showToast('Error', 'System test failed: ' + error.message, 'error');
+                })
+                .testAllFunctions();
+        }
+
+        // Logout
+        function logout() {
+            console.log("Logging out...");
+            if (confirm('Are you sure you want to logout?')) {
+                showLoading('Logging out...');
+
+                // Simulate logout
+                setTimeout(() => {
+                    hideLoading();
+                    showToast('Success', 'Logged out successfully', 'success');
+                    // In a real app, this would redirect to login page
+                    // window.location.href = '/logout';
+                }, 1000);
+            }
+        }
+
+        // Utility functions
+        function showLoading(message) {
+            $('#loadingText').text(message || 'Loading...');
+            $('#loadingOverlay').show();
+        }
+
+        function hideLoading() {
+            $('#loadingOverlay').hide();
+        }
+
+        function showToast(title, message, type) {
+            const toast = $('#liveToast');
+            const toastTitle = $('#toastTitle');
+            const toastMessage = $('#toastMessage');
+
+            // Set toast color based on type
+            toast.removeClass('bg-success bg-warning bg-danger bg-info');
+            switch (type) {
+                case 'success':
+                    toast.addClass('bg-success text-white');
+                    break;
+                case 'warning':
+                    toast.addClass('bg-warning');
+                    break;
+                case 'error':
+                    toast.addClass('bg-danger text-white');
+                    break;
+                case 'info':
+                    toast.addClass('bg-info text-white');
+                    break;
+            }
+
+            toastTitle.text(title);
+            toastMessage.text(message);
+
+            // Show toast
+            const bsToast = new bootstrap.Toast(toast[0]);
+            bsToast.show();
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleDateString('en-US');
+            } catch (e) {
+                return dateString;
+            }
+        }
+
+        function escapeHtml(text) {
+            if (text == null) return '';
+            return text.toString()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+
+</html>
